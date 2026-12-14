@@ -1,0 +1,274 @@
+{
+  "filteredBalanceMismatch": [],
+  "unfilteredBalanceMismatch": [],
+  "unfilteredOpeningNotZero": [],
+  "earnedExceedsAllTime": [],
+  "redeemedExceedsAllTime": [],
+  "negativeOpening": [],
+  "closingDiffers": [
+    {
+      "filtered": {
+        "livelike_user_id": "6272b865-be58-4e6b-a42c-17973f20f9d1",
+        "Custom ID": "1100000003409152",
+        "username": "Sociable Malamute",
+        "opening_balance": 1050,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 1050
+      },
+      "allTime": {
+        "livelike_user_id": "6272b865-be58-4e6b-a42c-17973f20f9d1",
+        "Custom ID": "1100000003409152",
+        "username": "Sociable Malamute",
+        "opening_balance": 0,
+        "points_earned": 1350,
+        "points_redeemed": 0,
+        "closing_balance": 1350
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "f68d62c4-747b-42d6-943c-f3da33bbbb1f",
+        "Custom ID": "1100000003508257",
+        "username": "Speedy Gopher",
+        "opening_balance": 600,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 600
+      },
+      "allTime": {
+        "livelike_user_id": "f68d62c4-747b-42d6-943c-f3da33bbbb1f",
+        "Custom ID": "1100000003508257",
+        "username": "Speedy Gopher",
+        "opening_balance": 0,
+        "points_earned": 900,
+        "points_redeemed": 0,
+        "closing_balance": 900
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "0dff9992-fddc-4cba-b2d6-caa78268f29a",
+        "Custom ID": "1100000003316166",
+        "username": "Darling Goose",
+        "opening_balance": 575,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 575
+      },
+      "allTime": {
+        "livelike_user_id": "0dff9992-fddc-4cba-b2d6-caa78268f29a",
+        "Custom ID": "1100000003316166",
+        "username": "Darling Goose",
+        "opening_balance": 0,
+        "points_earned": 875,
+        "points_redeemed": 0,
+        "closing_balance": 875
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "17ad4f4d-fe31-4f36-a442-587b53cf4824",
+        "Custom ID": "1100000003420371",
+        "username": "Majestic Walrus",
+        "opening_balance": 375,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 375
+      },
+      "allTime": {
+        "livelike_user_id": "17ad4f4d-fe31-4f36-a442-587b53cf4824",
+        "Custom ID": "1100000003420371",
+        "username": "Majestic Walrus",
+        "opening_balance": 0,
+        "points_earned": 675,
+        "points_redeemed": 0,
+        "closing_balance": 675
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "8ef15931-ad15-41de-a0bb-a238ecf2623d",
+        "Custom ID": "1100000003365403",
+        "username": "Purple Elephant",
+        "opening_balance": 300,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 300
+      },
+      "allTime": {
+        "livelike_user_id": "8ef15931-ad15-41de-a0bb-a238ecf2623d",
+        "Custom ID": "1100000003365403",
+        "username": "Purple Elephant",
+        "opening_balance": 0,
+        "points_earned": 600,
+        "points_redeemed": 0,
+        "closing_balance": 600
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "911c100b-04bf-473e-80bd-51beecb75e53",
+        "Custom ID": "1100000003465117",
+        "username": "Darling Lemur",
+        "opening_balance": 300,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 300
+      },
+      "allTime": {
+        "livelike_user_id": "911c100b-04bf-473e-80bd-51beecb75e53",
+        "Custom ID": "1100000003465117",
+        "username": "Darling Lemur",
+        "opening_balance": 0,
+        "points_earned": 600,
+        "points_redeemed": 0,
+        "closing_balance": 600
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "6d941a86-8a1f-49c6-838a-cf97919d1e3a",
+        "Custom ID": "1100000003247561",
+        "username": "Reliable Anteater",
+        "opening_balance": 0,
+        "points_earned": 300,
+        "points_redeemed": 0,
+        "closing_balance": 300
+      },
+      "allTime": {
+        "livelike_user_id": "6d941a86-8a1f-49c6-838a-cf97919d1e3a",
+        "Custom ID": "1100000003247561",
+        "username": "Reliable Anteater",
+        "opening_balance": 0,
+        "points_earned": 600,
+        "points_redeemed": 0,
+        "closing_balance": 600
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "3f45abbf-6a4b-4074-9fe4-139a47179b8e",
+        "Custom ID": "1100000003336424",
+        "username": "Expert Antelope",
+        "opening_balance": 175,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 175
+      },
+      "allTime": {
+        "livelike_user_id": "3f45abbf-6a4b-4074-9fe4-139a47179b8e",
+        "Custom ID": "1100000003336424",
+        "username": "Expert Antelope",
+        "opening_balance": 0,
+        "points_earned": 475,
+        "points_redeemed": 0,
+        "closing_balance": 475
+      },
+      "afterRangeNet": 300
+    },
+    {
+      "filtered": {
+        "livelike_user_id": "3ee0b890-bfd7-4c69-b402-b772aa0cfdc7",
+        "Custom ID": "1100000003232119",
+        "username": "Darling Cod",
+        "opening_balance": 175,
+        "points_earned": 0,
+        "points_redeemed": 0,
+        "closing_balance": 175
+      },
+      "allTime": {
+        "livelike_user_id": "3ee0b890-bfd7-4c69-b402-b772aa0cfdc7",
+        "Custom ID": "1100000003232119",
+        "username": "Darling Cod",
+        "opening_balance": 0,
+        "points_earned": 475,
+        "points_redeemed": 0,
+        "closing_balance": 475
+      },
+      "afterRangeNet": 300
+    }
+  ],
+  "onlyInFiltered": [],
+  "onlyInUnfiltered": [
+    {
+      "livelike_user_id": "1e95a97b-7520-4fb9-b4ab-e38c81751a6e",
+      "Custom ID": "1100000003525273",
+      "username": "Timely Jackal",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "9b182ffa-b2a4-45ac-93d9-6ab87a94a367",
+      "Custom ID": "1100000003510946",
+      "username": "Spicy Swallow",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "976ad75e-d0ad-46c0-8ed2-a3c6491cd869",
+      "Custom ID": "1100000003543884",
+      "username": "Harmonic Turtle",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "3671a129-7a1b-46fe-8694-bd69fd581a57",
+      "Custom ID": "1100000003241357",
+      "username": "Classic Dingo",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "5f639e06-9b77-49cd-ad5c-cda9003fa3a2",
+      "Custom ID": "1100000003495488",
+      "username": "Purple Wren",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "dee52e5b-ad37-4699-a201-0718916a77cb",
+      "Custom ID": "1100000003544528",
+      "username": "Vigilant Defender",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "6b000180-c3b7-47b1-bf0b-1474918c2c67",
+      "Custom ID": "1100000003467049",
+      "username": "Punctual Unicorn",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    },
+    {
+      "livelike_user_id": "1124e6fe-7540-4e69-8edd-0ab83a61cb89",
+      "Custom ID": "1100000003523562",
+      "username": "Swift Dodo",
+      "opening_balance": 0,
+      "points_earned": 300,
+      "points_redeemed": 0,
+      "closing_balance": 300
+    }
+  ]
+}

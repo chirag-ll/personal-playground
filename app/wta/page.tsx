@@ -22,8 +22,21 @@ export default function WtaPage() {
   return (
     loadSlider ?
       <div>
-       <text-poll widgetid="e09cfc59-6ddf-4b4e-963d-2d533c23be3c"></text-poll>
-       <text-poll widgetid="523155d6-77d4-4623-b7ac-394d8e98d27a"> </text-poll>
+        <div >
+          <text-poll widgetid="e09cfc59-6ddf-4b4e-963d-2d533c23be3c"></text-poll>
+          <text-poll widgetid="523155d6-77d4-4623-b7ac-394d8e98d27a"> </text-poll>
+        </div>
+        <div>
+          <div>
+            <iframe
+              src="https://players.brightcove.net/6041795521001/default_default/index.html?videoId=6406831686112"
+
+              allow="encrypted-media">
+            </iframe>
+          </div>
+        </div>
+
+        {/* <text-poll widgetid="523155d6-77d4-4623-b7ac-394d8e98d27a"> </text-poll>
        <text-poll widgetid="cdc2e8c7-5a48-4735-b7ea-6c2fbbf6f81d"> </text-poll>
        <image-prediction widgetid="7207a017-94d0-46fb-a3f6-deda17263d93"></image-prediction>
        <image-prediction widgetid="1de40c49-c9c1-4e1f-a2b0-67007a8054d6"></image-prediction>
@@ -36,8 +49,8 @@ export default function WtaPage() {
        <text-ask widgetid="35efdbcc-5c93-4cc5-9d95-70291b43d1b2"></text-ask>
        <cheer-meter widgetid="5284325c-5801-4ee4-9acd-5fa9403779e1"></cheer-meter>
        <image-poll widgetid="3c9376ec-9288-4756-a844-e88faec30308"></image-poll>
-       <text-poll widgetid="3c9376ec-9288-4756-a844-e88faec30308"></text-poll>
-       
+       <text-poll widgetid="3c9376ec-9288-4756-a844-e88faec30308"></text-poll> */}
+
       </div>
       : <p>Loading...</p>
   );

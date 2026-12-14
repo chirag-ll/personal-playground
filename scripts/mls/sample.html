@@ -1,0 +1,257 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save of the Year Vote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111;
+    --muted: #6b6b6b;
+    --line: #e4e4e4;
+    --nav: #1a1a1a;
+    --hero-band: #262626;
+    --gold: #c8b04a;
+    --poll-bg: #0c0c0c;
+    --poll-card: #171717;
+    --poll-row: #121212;
+    --poll-border: #3a3a3a;
+    --poll-accent: #d8ff3c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  a { color: inherit; }
+
+  /* Promo strip */
+  .promo { height: 56px; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 0 16px; border-bottom: 1px solid var(--line); position: relative; }
+  .promo .brand { position: absolute; left: 100px; font-weight: 700; font-size: 14px; color: #444; }
+  .promo strong { font-family: Archivo; font-stretch: 110%; font-weight: 700; font-size: 16px; }
+  .promo .btns { position: absolute; right: 96px; display: flex; gap: 12px; }
+  .btn { border: 0; color: #fff; font-weight: 700; font-size: 12px; padding: 10px 18px; border-radius: 3px; cursor: pointer; }
+  .btn.blue { background: #2c2c95; } .btn.rust { background: #a63b1c; }
+
+  /* Main nav */
+  nav.main { position: sticky; top: 0; z-index: 10; background: var(--nav); height: 72px; display: flex; align-items: center; padding: 0 32px; color: #fff; font-weight: 600; font-size: 15px; }
+  .crest { width: 52px; height: 56px; border: 2px solid #fff; border-radius: 0 0 26px 26px; display: grid; place-items: center; font-family: Archivo; font-weight: 900; font-size: 12px; margin-right: 32px; }
+  nav.main ul { list-style: none; display: flex; gap: 34px; margin: 0; padding: 0; }
+  nav.main .right { margin-left: auto; display: flex; gap: 34px; align-items: center; }
+
+  .ad-band { height: 115px; background: #000; }
+
+  /* Article header */
+  .article-head { background: var(--hero-band); padding: 40px 16px 0; }
+  .wrap { max-width: 1070px; margin: 0 auto; padding: 0 16px; }
+  .eyebrow { color: #9a9a9a; font-size: 12px; }
+  h1 { color: #fff; font-family: Archivo; font-stretch: 100%; font-weight: 700; font-size: 28px; letter-spacing: -.3px; margin: 10px 0 24px; }
+  .hero-img { max-width: 800px; aspect-ratio: 16/9; background: var(--gold); position: relative; overflow: hidden; margin-bottom: -170px; }
+  .hero-img .grid { position: absolute; left: 50px; top: 25px; width: 440px; height: 425px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .hero-img .grid div { background: linear-gradient(160deg, #6f6f6f, #2c2c2c); }
+  .hero-img .grid div:nth-child(2) { background: linear-gradient(160deg, #8db3d6, #2e4f6e); }
+  .hero-img .grid div:nth-child(3) { background: linear-gradient(160deg, #b7d9b5, #476b45); }
+  .hero-img .grid div:nth-child(4) { background: linear-gradient(160deg, #e3c86b, #8c6a1e); }
+  .hero-img .words { position: absolute; right: 40px; bottom: 50px; color: #fff; font-family: Archivo; font-weight: 900; font-stretch: 90%; font-size: 72px; line-height: .88; text-align: right; }
+  .hero-img .badge { position: absolute; right: 40px; top: 40px; color: #111; font-family: Archivo; font-weight: 800; font-size: 13px; text-align: right; border-left: 0; }
+  .hero-img .badge small { display: block; font-weight: 600; font-size: 10px; margin-top: 4px; border-top: 1px solid #111; padding-top: 4px; }
+
+  /* Article body */
+  .article { padding-top: 190px; display: grid; grid-template-columns: minmax(0, 600px) 1fr; gap: 48px 110px; }
+  .byline { border-top: 1px solid var(--line); padding-top: 18px; grid-column: 1 / -1; max-width: 800px; }
+  .byline b { font-family: Archivo; font-size: 15px; }
+  .meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; margin-top: 20px; }
+  .share { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; color: #888; }
+  .body p { font-size: 17px; line-height: 1.55; margin: 0 0 22px; }
+  .tags { display: flex; gap: 12px; align-items: center; margin: 32px 0 60px; }
+  .tag { background: #ececec; color: #999; font-weight: 700; font-size: 11px; letter-spacing: .4px; padding: 7px 12px; border-radius: 14px; }
+  .tags .share { margin-left: auto; }
+  aside { border-left: 1px solid var(--line); padding-left: 20px; align-self: start; position: sticky; top: 100px; }
+  aside h3 { font-family: Archivo; font-size: 18px; margin: 0 0 14px; }
+  aside a { display: block; text-decoration: none; font-size: 14px; font-weight: 500; padding: 7px 0 7px 18px; position: relative; }
+  aside a::before { content: "≡"; position: absolute; left: 0; color: #999; }
+
+  /* ===== Poll widget (from provided design) ===== */
+  .poll { max-width: 400px; margin: 10px 0 32px; background: var(--poll-bg); color: #fff; font-family: Inter, sans-serif;
+    background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 4px 4px; }
+  .poll-top { height: 62px; display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; padding: 0 16px; background: #000; }
+  .poll-top h2 { margin: 0; text-align: center; font-family: Archivo; font-stretch: 125%; font-weight: 900; font-size: 16px; letter-spacing: .5px; }
+  .info { width: 24px; height: 24px; border: 1.5px solid #fff; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: none; color: #fff; cursor: pointer; padding: 0; }
+  .status { background: #fff; color: #000; text-align: center; font-weight: 700; font-size: 13px; padding: 11px; }
+  .poll-body { padding: 30px 16px 26px; }
+  .poll-card { background: var(--poll-card); border-radius: 8px; overflow: hidden; border: 1px solid #2a2a2a; }
+  .poll-hero { height: 156px; position: relative; overflow: hidden;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 18px, rgba(255,255,255,.35) 18px 20px),
+      repeating-linear-gradient(-45deg, transparent 0 18px, rgba(255,255,255,.35) 18px 20px),
+      linear-gradient(180deg, #5f87b8 0%, #9cb4cf 45%, #d9c3a8 100%); }
+  .coin { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f4f4f4, #a9a9a9 60%, #6d6d6d); box-shadow: inset 0 0 0 4px rgba(0,0,0,.12), 0 6px 14px rgba(0,0,0,.35); display: grid; place-items: center; color: rgba(0,0,0,.35); font-family: Archivo; font-weight: 900; font-size: 12px; }
+  .coin.a { width: 96px; height: 96px; left: -14px; top: 82px; }
+  .coin.b { width: 82px; height: 82px; left: 150px; top: 14px; transform: rotate(-12deg); }
+  .coin.c { width: 120px; height: 120px; right: -30px; top: 48px; }
+  .ball { position: absolute; width: 170px; height: 120px; left: 95px; top: 82px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #dfe6ee 55%, #9fb1c4); overflow: hidden; }
+  .ball::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, #1f5fbf 31% 40%, transparent 41% 55%, #38b46a 56% 63%, transparent 64%); opacity: .8; }
+
+  .options { list-style: none; margin: 0; padding: 16px; display: grid; gap: 14px; }
+  .opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px; background: var(--poll-row); border: 1px solid var(--poll-border); border-radius: 4px; color: #fff; text-align: left; cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
+  .opt:hover:not(:disabled) { border-color: #666; }
+  .opt[aria-pressed="true"] { border-color: var(--poll-accent); background: #1c1f12; }
+  .opt:disabled { cursor: default; }
+  .avatar { width: 52px; height: 52px; border-radius: 2px; flex: none; position: relative; overflow: hidden; background: linear-gradient(180deg, #3a1d1d, #111); }
+  .avatar::before { content: ""; position: absolute; width: 22px; height: 24px; left: 15px; top: 9px; border-radius: 50% 50% 45% 45%; background: #c89a7a; }
+  .avatar::after { content: ""; position: absolute; width: 40px; height: 22px; left: 6px; bottom: -4px; border-radius: 14px 14px 0 0; background: repeating-linear-gradient(90deg, #b3121b 0 5px, #111 5px 10px); }
+  .opt b { display: block; font-family: Archivo; font-stretch: 105%; font-weight: 700; font-size: 16px; }
+  .opt span { display: block; color: #9b9b9b; font-size: 14px; margin-top: 2px; }
+  .choose { margin: 4px 16px 18px; width: calc(100% - 32px); height: 50px; border: 0; border-radius: 3px; background: #bdbdbd; color: #6e6e6e; font-family: Archivo; font-stretch: 105%; font-weight: 800; font-size: 19px; cursor: not-allowed; transition: background .15s, color .15s; }
+  .choose.ready { background: var(--poll-accent); color: #000; cursor: pointer; }
+  .choose.done { background: #fff; color: #000; cursor: default; }
+
+  /* More news / video */
+  .more { border-top: 1px solid var(--line); padding: 40px 24px 70px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1280px; margin: 0 auto; }
+  .more h3 { font-family: Archivo; font-size: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin: 0; }
+  .news a { display: block; text-decoration: none; font-size: 13px; font-weight: 600; padding: 14px 0 14px 16px; border-bottom: 1px solid var(--line); }
+  .vid { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .thumb { width: 190px; aspect-ratio: 16/9; flex: none; background: linear-gradient(135deg, #b22, #222); position: relative; }
+  .thumb:nth-of-type(odd) { background: linear-gradient(135deg, #1d3c6e, #9aa); }
+  .thumb em { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.75); color: #fff; font-style: normal; font-size: 11px; padding: 3px 8px; }
+  footer { background: #000; color: #888; padding: 48px 24px; text-align: center; font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .promo .brand, .promo .btns { display: none; }
+    nav.main { padding: 0 16px; } nav.main ul li:nth-child(n+3), nav.main .right span:not(:first-child) { display: none; }
+    .article { grid-template-columns: 1fr; padding-top: 120px; }
+    .hero-img { margin-bottom: -110px; }
+    .hero-img .grid { left: 4%; top: 5%; width: 55%; height: 90%; }
+    .hero-img .words { font-size: 9vw; right: 5%; }
+    aside { position: static; }
+    .more { grid-template-columns: 1fr; padding: 32px 16px; }
+    .thumb { width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="promo">
+  <span class="brand">⚽ | tv</span>
+  <strong>Promo banner headline</strong>
+  <div class="btns"><button class="btn blue">Subscribe</button><button class="btn rust">Learn More</button></div>
+</div>
+
+<nav class="main">
+  <div class="crest">LOGO</div>
+  <ul><li>Schedule</li><li>How to Watch</li><li>News</li><li>Video</li><li>···</li></ul>
+  <div class="right"><span>⌕</span><span>Tickets</span><span>Store</span><span>Español</span></div>
+</nav>
+
+<div class="ad-band"></div>
+
+<header class="article-head">
+  <div class="wrap">
+    <div class="eyebrow">Save of the Year</div>
+    <h1>VOTE NOW! 2025 Save of the Year</h1>
+    <div class="hero-img" role="img" aria-label="Save of the Year nominees graphic">
+      <div class="grid"><div></div><div></div><div></div><div></div></div>
+      <div class="badge">AWARDS<small>SAVE<br>OF THE YEAR</small></div>
+      <div class="words">SAVE<br>OF<br>THE<br>YEAR</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap article">
+  <div class="byline">
+    <b>Staff writer</b>
+    <div class="meta" style="max-width:600px"><span>Monday, Oct 20, 2025, 07:51 PM</span><span class="share">⤴</span></div>
+  </div>
+
+  <div class="body">
+    <p>Fan voting for this year's Save of the Year runs all week long — pick your favorite stop from the nominees below.</p>
+    <p>Which save deserves the crown?</p>
+
+    <!-- Poll widget -->
+    <section class="poll" aria-label="Save of the Year poll">
+      <div class="poll-top">
+        <span></span>
+        <h2>SAVE OF THE YEAR</h2>
+        <button class="info" aria-label="Poll info" title="One vote per fan. Results announced after voting closes.">i</button>
+      </div>
+      <div class="status" id="status">Voting opens soon</div>
+      <div class="poll-body">
+        <div class="poll-card">
+          <div class="poll-hero" aria-hidden="true">
+            <div class="coin a">★</div><div class="coin b">★</div><div class="ball"></div><div class="coin c">★</div>
+          </div>
+          <ul class="options" id="options"></ul>
+          <button class="choose" id="choose" disabled>Choose player</button>
+        </div>
+      </div>
+    </section>
+
+    <p><b>VOTE:</b> <a href="#">2025 Goal of the Year</a></p>
+    <p><i><b>Staff writer</b></i> - <a href="#">@handle</a></p>
+
+    <div class="tags"><span class="tag">SAVE OF THE YEAR</span><span class="tag">LEAGUE &amp; CLUB NEWS</span><span class="share">⤴</span></div>
+  </div>
+
+  <aside>
+    <h3>Related Stories</h3>
+    <a href="#">2025 Save of the Year winner announced</a>
+    <a href="#">2024 Save of the Year winner announced</a>
+    <a href="#">VOTE NOW! 2024 Save of the Year</a>
+  </aside>
+</main>
+
+<section class="more">
+  <div class="news">
+    <h3>More News</h3>
+    <a href="#">Headline placeholder one</a><a href="#">Headline placeholder two</a><a href="#">Headline placeholder three</a><a href="#">Headline placeholder four</a><a href="#">Headline placeholder five</a>
+  </div>
+  <div>
+    <h3>Video</h3>
+    <div class="vid"><span>▷ Match highlights placeholder</span><div class="thumb"><em>10:28 ▸</em></div></div>
+    <div class="vid"><span>▷ Match snapshot placeholder</span><div class="thumb"><em>1:00 ▸</em></div></div>
+    <div class="vid"><span>▷ Goal clip placeholder</span><div class="thumb"><em>0:28 ▸</em></div></div>
+    <div class="vid"><span>▷ Goal clip placeholder</span><div class="thumb"><em>0:49 ▸</em></div></div>
+  </div>
+</section>
+
+<footer>Footer</footer>
+
+<script>
+  // Set VOTING_OPEN = false to show the "Voting opens soon" state from the design.
+  const VOTING_OPEN = true;
+  const nominees = Array.from({ length: 5 }, (_, i) => ({ id: i, name: "Jonathan Bamba", club: "Club name" }));
+
+  const list = document.getElementById("options");
+  const btn = document.getElementById("choose");
+  const status = document.getElementById("status");
+  let picked = null;
+
+  status.textContent = VOTING_OPEN ? "Voting is open" : "Voting opens soon";
+
+  nominees.forEach(n => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button class="opt" aria-pressed="false" ${VOTING_OPEN ? "" : "disabled"}>
+      <span class="avatar" aria-hidden="true"></span><span><b>${n.name}</b><span>${n.club}</span></span></button>`;
+    const opt = li.firstElementChild;
+    opt.addEventListener("click", () => {
+      list.querySelectorAll(".opt").forEach(o => o.setAttribute("aria-pressed", "false"));
+      opt.setAttribute("aria-pressed", "true");
+      picked = n;
+      btn.disabled = false;
+      btn.classList.add("ready");
+      btn.textContent = "Vote";
+    });
+    list.appendChild(li);
+  });
+
+  btn.addEventListener("click", () => {
+    if (!picked) return;
+    list.querySelectorAll(".opt").forEach(o => (o.disabled = true));
+    btn.disabled = true;
+    btn.classList.replace("ready", "done");
+    btn.textContent = "Vote submitted ✓";
+    status.textContent = "Thanks for voting!";
+  });
+</script>
+</body>
+</html>

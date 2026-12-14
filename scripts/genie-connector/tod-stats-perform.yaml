@@ -1,0 +1,1754 @@
+info:
+  title: Perform Feeds (Opta) Soccer Data API
+  version: 1.0.0
+  description: "Subset of the Perform Feeds / Opta SDAPI soccer feeds.\n\nTypical\
+    \ flow:\n  1. `GET /tournamentcalendar/{outletAuthKey}/authorized` returns the\
+    \ competitions\n     and tournament calendars (seasons) your outlet can access.\n\
+    \  2. Pick a `tournamentCalendar.id` from that response and pass it as `tmcl`\n\
+    \     to `GET /tournamentschedule/{outletAuthKey}` to get the match schedule.\n\
+    \  3. Pick a `matchDate[].match[].id` from the schedule and pass it as `fixtureUuid`\n\
+    \     to `GET /commentary/{outletAuthKey}/{fixtureUuid}` for text commentary.\n"
+tags:
+- name: Tournament Calendar
+- name: Tournament Schedule
+- name: Commentary
+paths:
+  /tournamentschedule/{outletAuthKey}:
+    get:
+      tags:
+      - Tournament Schedule
+      summary: Get the match schedule for a tournament calendar (season)
+      responses:
+        '200':
+          links:
+            GetMatchCommentary:
+              parameters:
+                fixtureUuid: $response.body#/matchDate/0/match/0/id
+                outletAuthKey: $request.path.outletAuthKey
+              description: 'Use any `matchDate[i].match[j].id` as `fixtureUuid`.
+
+                The example below uses the first match of the first date.
+
+                '
+              operationId: getMatchCommentary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matchDate:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          example: 2025-06-15Z
+                        match:
+                          type: array
+                          items:
+                            type: object
+                            required:
+                            - id
+                            - homeContestantId
+                            - awayContestantId
+                            properties:
+                              id:
+                                type: string
+                                example: 76q84h330pvustcjt9f9k8ro4
+                              var:
+                                type: string
+                                example: '1'
+                                description: VAR in use ('1' = yes)
+                              date:
+                                type: string
+                                example: 2025-06-15Z
+                                description: UTC date
+                              time:
+                                type: string
+                                example: 00:00:00Z
+                                description: UTC time
+                              localDate:
+                                type: string
+                                format: date
+                                example: '2025-06-14'
+                              localTime:
+                                type: string
+                                example: '20:00:00'
+                              optaBetting:
+                                type: string
+                                example: '1'
+                              periodLength:
+                                type: integer
+                                example: 45
+                                description: Minutes per period
+                              coverageLevel:
+                                type: string
+                                example: '13'
+                              overtimeLength:
+                                type: integer
+                                example: 15
+                                description: Minutes per extra-time period
+                              numberOfPeriods:
+                                type: integer
+                                example: 2
+                              awayContestantId:
+                                type: string
+                                example: 7a7uyvix8axi28h7d3bwl4tbe
+                              homeContestantId:
+                                type: string
+                                example: 1q2hx9pw8c7x88utqunk4e6xl
+                              nextMatchWinnerId:
+                                type: string
+                                description: ID of the match the winner advances to
+                                  (knockout rounds).
+                              awayContestantCode:
+                                type: string
+                                example: MIA
+                              awayContestantName:
+                                type: string
+                                example: Inter Miami
+                              homeContestantCode:
+                                type: string
+                                example: AHL
+                              homeContestantName:
+                                type: string
+                                example: Al Ahly
+                              awayContestantNickname:
+                                type: string
+                              homeContestantNickname:
+                                type: string
+                              awayContestantOptaSymId:
+                                type: string
+                              awayContestantShortName:
+                                type: string
+                                example: Inter Miami
+                              homeContestantOptaSymId:
+                                type: string
+                              homeContestantShortName:
+                                type: string
+                                example: Ahly
+                              awayContestantSponsorName:
+                                type: string
+                              homeContestantSponsorName:
+                                type: string
+                              awayContestantOfficialName:
+                                type: string
+                                example: Inter Miami CF
+                              homeContestantOfficialName:
+                                type: string
+                                example: Al Ahly SC
+                              awayContestantOptaShortName:
+                                type: string
+                              awayContestantStatutoryName:
+                                type: string
+                              homeContestantOptaShortName:
+                                type: string
+                              homeContestantStatutoryName:
+                                type: string
+                              awayContestantOptaOfficialName:
+                                type: string
+                              homeContestantOptaOfficialName:
+                                type: string
+                        numberOfGames:
+                          type: string
+                          example: '4'
+                          description: Count of matches on this date (returned as
+                            a string).
+                  competition:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: dc4k1xh2984zbypbnunk7ncic
+                      name:
+                        type: string
+                        example: FIFA Club World Cup
+                      knownName:
+                        type: string
+                      lastUpdated:
+                        type: string
+                        format: date-time
+                      competitionCode:
+                        type: string
+                        example: FCW
+                      competitionFormat:
+                        type: string
+                        example: International cup
+                  tournamentCalendar:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: 7n3ltxz65zjcd8z9eyr5i2wb8
+                      name:
+                        type: string
+                        example: 2025 USA
+                      endDate:
+                        type: string
+                        example: 2025-07-13Z
+                      startDate:
+                        type: string
+                        example: 2025-06-15Z
+                      lastUpdated:
+                        type: string
+                        format: date-time
+          description: Matches grouped by match date.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Missing, invalid or expired bearer token (e.g. errorCode 10310).
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Outlet is not authorized for the requested resource.
+      parameters:
+      - in: path
+        name: outletAuthKey
+        schema:
+          type: string
+        example: 1oj9sud1pnxin1eu5rbavs2dku
+        required: true
+        description: Outlet authentication key assigned to your account.
+      - in: query
+        name: tmcl
+        schema:
+          type: string
+        example: 7n3ltxz65zjcd8z9eyr5i2wb8
+        required: true
+        description: 'Tournament calendar ID. Take it from `competition[].tournamentCalendar[].id`
+          in the response of `getAuthorizedTournamentCalendars`.
+
+          '
+      - in: query
+        name: _fmt
+        schema:
+          enum:
+          - json
+          - xml
+          type: string
+          default: json
+        required: false
+        description: Response format.
+      - in: query
+        name: _rt
+        schema:
+          type: string
+          default: b
+        required: false
+        description: Request type. `b` = browser/standard request.
+      operationId: getTournamentSchedule
+  /commentary/{outletAuthKey}/{fixtureUuid}:
+    get:
+      tags:
+      - Commentary
+      summary: Get text commentary for a match
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              time:
+                                type: string
+                                description: Match clock as displayed, e.g. 45'+2'
+                              type:
+                                type: string
+                                description: 'Message category, e.g. goal, yellow
+                                  card, substitution, attempt saved, start, end 1,
+                                  end 2, lineup.
+
+                                  '
+                              minute:
+                                type: string
+                              period:
+                                type: string
+                                description: Match period ('1', '2', extra time, ...)
+                              second:
+                                type: string
+                              comment:
+                                type: string
+                                description: Commentary text in the requested `_lcl`
+                                  language.
+                              teamRef1:
+                                type: string
+                                description: Main team involved
+                              teamRef2:
+                                type: string
+                              timestamp:
+                                type: string
+                                format: date-time
+                              playerRef1:
+                                type: string
+                                description: Main player involved
+                              playerRef2:
+                                type: string
+                                description: Second player involved, if any
+                              lastModified:
+                                type: string
+                                format: date-time
+                            additionalProperties: true
+                  matchInfo:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: 6xoieijss6lahcen7v531mp78
+                      date:
+                        type: string
+                        example: 2026-10-18Z
+                      time:
+                        type: string
+                        example: 14:00:00Z
+                      week:
+                        type: string
+                      venue:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          longName:
+                            type: string
+                          shortName:
+                            type: string
+                        additionalProperties: true
+                      localDate:
+                        type: string
+                        format: date
+                      localTime:
+                        type: string
+                      contestant:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            position:
+                              enum:
+                              - home
+                              - away
+                              type: string
+                            shortName:
+                              type: string
+                            officialName:
+                              type: string
+                          additionalProperties: true
+                      competition:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            example: dc4k1xh2984zbypbnunk7ncic
+                          name:
+                            type: string
+                            example: FIFA Club World Cup
+                          knownName:
+                            type: string
+                          lastUpdated:
+                            type: string
+                            format: date-time
+                          competitionCode:
+                            type: string
+                            example: FCW
+                          competitionFormat:
+                            type: string
+                            example: International cup
+                      description:
+                        type: string
+                        example: Team A vs Team B
+                      lastUpdated:
+                        type: string
+                        format: date-time
+                      coverageLevel:
+                        type: string
+                      tournamentCalendar:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            example: 7n3ltxz65zjcd8z9eyr5i2wb8
+                          name:
+                            type: string
+                            example: 2025 USA
+                          endDate:
+                            type: string
+                            example: 2025-07-13Z
+                          startDate:
+                            type: string
+                            example: 2025-06-15Z
+                          lastUpdated:
+                            type: string
+                            format: date-time
+                    additionalProperties: true
+          description: Match info plus commentary messages.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Missing, invalid or expired bearer token (e.g. errorCode 10310).
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Outlet is not authorized for the requested resource.
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Unknown fixture, or no commentary available for it.
+      parameters:
+      - in: path
+        name: outletAuthKey
+        schema:
+          type: string
+        example: 1oj9sud1pnxin1eu5rbavs2dku
+        required: true
+        description: Outlet authentication key assigned to your account.
+      - in: path
+        name: fixtureUuid
+        schema:
+          type: string
+        example: 6xoieijss6lahcen7v531mp78
+        required: true
+        description: 'Match (fixture) ID. Take it from `matchDate[].match[].id` in
+          the response of `getTournamentSchedule`.
+
+          '
+      - in: query
+        name: _lcl
+        schema:
+          type: string
+          default: en
+        example: en
+        required: false
+        description: Commentary language (locale code).
+      - in: query
+        name: type
+        schema:
+          type: string
+        example: auto
+        required: false
+        description: 'Commentary type. `auto` returns automatically generated commentary.
+
+          '
+      - in: query
+        name: _fmt
+        schema:
+          enum:
+          - json
+          - xml
+          type: string
+          default: json
+        required: false
+        description: Response format.
+      - in: query
+        name: _rt
+        schema:
+          type: string
+          default: b
+        required: false
+        description: Request type. `b` = browser/standard request.
+      description: 'Opta MA6 commentary feed: minute-by-minute text commentary for
+        one match.
+
+        '
+      operationId: getMatchCommentary
+  /tournamentcalendar/{outletAuthKey}/authorized:
+    get:
+      tags:
+      - Tournament Calendar
+      summary: List competitions and tournament calendars the outlet is authorized
+        for
+      responses:
+        '200':
+          links:
+            GetTournamentSchedule:
+              parameters:
+                tmcl: $response.body#/competition/0/tournamentCalendar/0/id
+                outletAuthKey: $request.path.outletAuthKey
+              description: 'Use any `competition[i].tournamentCalendar[j].id` as `tmcl`.
+
+                The example below uses the first calendar of the first competition.
+
+                '
+              operationId: getTournamentSchedule
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  competition:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - id
+                      - name
+                      - tournamentCalendar
+                      properties:
+                        id:
+                          type: string
+                          example: 7ntvbsyq31jnzoqoa8850b9b8
+                        name:
+                          type: string
+                          example: Championship
+                        ocId:
+                          type: string
+                          example: '70'
+                        opId:
+                          type: string
+                          example: '10'
+                        type:
+                          type: string
+                          example: men
+                        country:
+                          type: string
+                          example: England
+                        countryId:
+                          type: string
+                          example: 1fk5l4hkqk12i7zske6mcqju6
+                        knownName:
+                          type: string
+                          example: English Football League - Championship
+                        isFriendly:
+                          enum:
+                          - 'yes'
+                          - 'no'
+                          type: string
+                        countryCode:
+                          type: string
+                          example: ENG
+                        sponsorName:
+                          type: string
+                          example: Sky Bet Championship
+                        displayOrder:
+                          type: integer
+                          example: 20
+                        competitionCode:
+                          type: string
+                          example: CHA
+                        competitionType:
+                          type: string
+                          example: club
+                        competitionFormat:
+                          type: string
+                          example: Domestic league
+                        tournamentCalendar:
+                          type: array
+                          items:
+                            type: object
+                            required:
+                            - id
+                            - name
+                            properties:
+                              id:
+                                type: string
+                                example: al48ooi8acoibema226051250
+                                description: Tournament calendar ID. Pass as `tmcl`
+                                  to getTournamentSchedule.
+                              name:
+                                type: string
+                                example: 2026/2027
+                              ocId:
+                                type: string
+                                example: '28485'
+                              active:
+                                enum:
+                                - 'yes'
+                                - 'no'
+                                type: string
+                              endDate:
+                                type: string
+                                example: 2027-05-29Z
+                              startDate:
+                                type: string
+                                example: 2026-08-14Z
+                                description: Date with trailing `Z`, e.g. `2026-08-14Z`.
+                              lastUpdated:
+                                type: string
+                                format: date-time
+                              includesVenues:
+                                enum:
+                                - 'yes'
+                                - 'no'
+                                type: string
+                              includesStandings:
+                                enum:
+                                - 'yes'
+                                - 'no'
+                                type: string
+                  lastUpdated:
+                    type: string
+                    format: date-time
+                    example: '2026-10-14T07:45:59Z'
+          description: Authorized competitions with their tournament calendars.
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Missing, invalid or expired bearer token (e.g. errorCode 10310).
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: 9c59aa745509421dbc118bddfdde874e
+                    description: Request reference to quote to Opta support.
+                  errorCode:
+                    type: string
+                    example: '10310'
+                    description: Opta error code, e.g. `10310` for an expired or invalid
+                      token.
+          description: Outlet is not authorized for the requested resource.
+      parameters:
+      - in: path
+        name: outletAuthKey
+        schema:
+          type: string
+        example: 1oj9sud1pnxin1eu5rbavs2dku
+        required: true
+        description: Outlet authentication key assigned to your account.
+      - in: query
+        name: _fmt
+        schema:
+          enum:
+          - json
+          - xml
+          type: string
+          default: json
+        required: false
+        description: Response format.
+      - in: query
+        name: _rt
+        schema:
+          type: string
+          default: b
+        required: false
+        description: Request type. `b` = browser/standard request.
+      operationId: getAuthorizedTournamentCalendars
+openapi: 3.1.0
+servers:
+- url: https://api.performfeeds.com/soccerdata
+- url: http://api.performfeeds.com/soccerdata
+security:
+- bearerAuth: []
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        token:
+          type: string
+          example: 9c59aa745509421dbc118bddfdde874e
+          description: Request reference to quote to Opta support.
+        errorCode:
+          type: string
+          example: '10310'
+          description: Opta error code, e.g. `10310` for an expired or invalid token.
+    YesNo:
+      enum:
+      - 'yes'
+      - 'no'
+      type: string
+    MatchDate:
+      type: object
+      properties:
+        date:
+          type: string
+          example: 2025-06-15Z
+        match:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - homeContestantId
+            - awayContestantId
+            properties:
+              id:
+                type: string
+                example: 76q84h330pvustcjt9f9k8ro4
+              var:
+                type: string
+                example: '1'
+                description: VAR in use ('1' = yes)
+              date:
+                type: string
+                example: 2025-06-15Z
+                description: UTC date
+              time:
+                type: string
+                example: 00:00:00Z
+                description: UTC time
+              localDate:
+                type: string
+                format: date
+                example: '2025-06-14'
+              localTime:
+                type: string
+                example: '20:00:00'
+              optaBetting:
+                type: string
+                example: '1'
+              periodLength:
+                type: integer
+                example: 45
+                description: Minutes per period
+              coverageLevel:
+                type: string
+                example: '13'
+              overtimeLength:
+                type: integer
+                example: 15
+                description: Minutes per extra-time period
+              numberOfPeriods:
+                type: integer
+                example: 2
+              awayContestantId:
+                type: string
+                example: 7a7uyvix8axi28h7d3bwl4tbe
+              homeContestantId:
+                type: string
+                example: 1q2hx9pw8c7x88utqunk4e6xl
+              nextMatchWinnerId:
+                type: string
+                description: ID of the match the winner advances to (knockout rounds).
+              awayContestantCode:
+                type: string
+                example: MIA
+              awayContestantName:
+                type: string
+                example: Inter Miami
+              homeContestantCode:
+                type: string
+                example: AHL
+              homeContestantName:
+                type: string
+                example: Al Ahly
+              awayContestantNickname:
+                type: string
+              homeContestantNickname:
+                type: string
+              awayContestantOptaSymId:
+                type: string
+              awayContestantShortName:
+                type: string
+                example: Inter Miami
+              homeContestantOptaSymId:
+                type: string
+              homeContestantShortName:
+                type: string
+                example: Ahly
+              awayContestantSponsorName:
+                type: string
+              homeContestantSponsorName:
+                type: string
+              awayContestantOfficialName:
+                type: string
+                example: Inter Miami CF
+              homeContestantOfficialName:
+                type: string
+                example: Al Ahly SC
+              awayContestantOptaShortName:
+                type: string
+              awayContestantStatutoryName:
+                type: string
+              homeContestantOptaShortName:
+                type: string
+              homeContestantStatutoryName:
+                type: string
+              awayContestantOptaOfficialName:
+                type: string
+              homeContestantOptaOfficialName:
+                type: string
+        numberOfGames:
+          type: string
+          example: '4'
+          description: Count of matches on this date (returned as a string).
+    CalendarEntry:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          example: al48ooi8acoibema226051250
+          description: Tournament calendar ID. Pass as `tmcl` to getTournamentSchedule.
+        name:
+          type: string
+          example: 2026/2027
+        ocId:
+          type: string
+          example: '28485'
+        active:
+          enum:
+          - 'yes'
+          - 'no'
+          type: string
+        endDate:
+          type: string
+          example: 2027-05-29Z
+        startDate:
+          type: string
+          example: 2026-08-14Z
+          description: Date with trailing `Z`, e.g. `2026-08-14Z`.
+        lastUpdated:
+          type: string
+          format: date-time
+        includesVenues:
+          enum:
+          - 'yes'
+          - 'no'
+          type: string
+        includesStandings:
+          enum:
+          - 'yes'
+          - 'no'
+          type: string
+    ScheduledMatch:
+      type: object
+      required:
+      - id
+      - homeContestantId
+      - awayContestantId
+      properties:
+        id:
+          type: string
+          example: 76q84h330pvustcjt9f9k8ro4
+        var:
+          type: string
+          example: '1'
+          description: VAR in use ('1' = yes)
+        date:
+          type: string
+          example: 2025-06-15Z
+          description: UTC date
+        time:
+          type: string
+          example: 00:00:00Z
+          description: UTC time
+        localDate:
+          type: string
+          format: date
+          example: '2025-06-14'
+        localTime:
+          type: string
+          example: '20:00:00'
+        optaBetting:
+          type: string
+          example: '1'
+        periodLength:
+          type: integer
+          example: 45
+          description: Minutes per period
+        coverageLevel:
+          type: string
+          example: '13'
+        overtimeLength:
+          type: integer
+          example: 15
+          description: Minutes per extra-time period
+        numberOfPeriods:
+          type: integer
+          example: 2
+        awayContestantId:
+          type: string
+          example: 7a7uyvix8axi28h7d3bwl4tbe
+        homeContestantId:
+          type: string
+          example: 1q2hx9pw8c7x88utqunk4e6xl
+        nextMatchWinnerId:
+          type: string
+          description: ID of the match the winner advances to (knockout rounds).
+        awayContestantCode:
+          type: string
+          example: MIA
+        awayContestantName:
+          type: string
+          example: Inter Miami
+        homeContestantCode:
+          type: string
+          example: AHL
+        homeContestantName:
+          type: string
+          example: Al Ahly
+        awayContestantNickname:
+          type: string
+        homeContestantNickname:
+          type: string
+        awayContestantOptaSymId:
+          type: string
+        awayContestantShortName:
+          type: string
+          example: Inter Miami
+        homeContestantOptaSymId:
+          type: string
+        homeContestantShortName:
+          type: string
+          example: Ahly
+        awayContestantSponsorName:
+          type: string
+        homeContestantSponsorName:
+          type: string
+        awayContestantOfficialName:
+          type: string
+          example: Inter Miami CF
+        homeContestantOfficialName:
+          type: string
+          example: Al Ahly SC
+        awayContestantOptaShortName:
+          type: string
+        awayContestantStatutoryName:
+          type: string
+        homeContestantOptaShortName:
+          type: string
+        homeContestantStatutoryName:
+          type: string
+        awayContestantOptaOfficialName:
+          type: string
+        homeContestantOptaOfficialName:
+          type: string
+    CommentaryMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        time:
+          type: string
+          description: Match clock as displayed, e.g. 45'+2'
+        type:
+          type: string
+          description: 'Message category, e.g. goal, yellow card, substitution, attempt
+            saved, start, end 1, end 2, lineup.
+
+            '
+        minute:
+          type: string
+        period:
+          type: string
+          description: Match period ('1', '2', extra time, ...)
+        second:
+          type: string
+        comment:
+          type: string
+          description: Commentary text in the requested `_lcl` language.
+        teamRef1:
+          type: string
+          description: Main team involved
+        teamRef2:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        playerRef1:
+          type: string
+          description: Main player involved
+        playerRef2:
+          type: string
+          description: Second player involved, if any
+        lastModified:
+          type: string
+          format: date-time
+      additionalProperties: true
+    CommentaryResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              message:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    time:
+                      type: string
+                      description: Match clock as displayed, e.g. 45'+2'
+                    type:
+                      type: string
+                      description: 'Message category, e.g. goal, yellow card, substitution,
+                        attempt saved, start, end 1, end 2, lineup.
+
+                        '
+                    minute:
+                      type: string
+                    period:
+                      type: string
+                      description: Match period ('1', '2', extra time, ...)
+                    second:
+                      type: string
+                    comment:
+                      type: string
+                      description: Commentary text in the requested `_lcl` language.
+                    teamRef1:
+                      type: string
+                      description: Main team involved
+                    teamRef2:
+                      type: string
+                    timestamp:
+                      type: string
+                      format: date-time
+                    playerRef1:
+                      type: string
+                      description: Main player involved
+                    playerRef2:
+                      type: string
+                      description: Second player involved, if any
+                    lastModified:
+                      type: string
+                      format: date-time
+                  additionalProperties: true
+        matchInfo:
+          type: object
+          properties:
+            id:
+              type: string
+              example: 6xoieijss6lahcen7v531mp78
+            date:
+              type: string
+              example: 2026-10-18Z
+            time:
+              type: string
+              example: 14:00:00Z
+            week:
+              type: string
+            venue:
+              type: object
+              properties:
+                id:
+                  type: string
+                longName:
+                  type: string
+                shortName:
+                  type: string
+              additionalProperties: true
+            localDate:
+              type: string
+              format: date
+            localTime:
+              type: string
+            contestant:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  code:
+                    type: string
+                  name:
+                    type: string
+                  position:
+                    enum:
+                    - home
+                    - away
+                    type: string
+                  shortName:
+                    type: string
+                  officialName:
+                    type: string
+                additionalProperties: true
+            competition:
+              type: object
+              properties:
+                id:
+                  type: string
+                  example: dc4k1xh2984zbypbnunk7ncic
+                name:
+                  type: string
+                  example: FIFA Club World Cup
+                knownName:
+                  type: string
+                lastUpdated:
+                  type: string
+                  format: date-time
+                competitionCode:
+                  type: string
+                  example: FCW
+                competitionFormat:
+                  type: string
+                  example: International cup
+            description:
+              type: string
+              example: Team A vs Team B
+            lastUpdated:
+              type: string
+              format: date-time
+            coverageLevel:
+              type: string
+            tournamentCalendar:
+              type: object
+              properties:
+                id:
+                  type: string
+                  example: 7n3ltxz65zjcd8z9eyr5i2wb8
+                name:
+                  type: string
+                  example: 2025 USA
+                endDate:
+                  type: string
+                  example: 2025-07-13Z
+                startDate:
+                  type: string
+                  example: 2025-06-15Z
+                lastUpdated:
+                  type: string
+                  format: date-time
+          additionalProperties: true
+    CalendarCompetition:
+      type: object
+      required:
+      - id
+      - name
+      - tournamentCalendar
+      properties:
+        id:
+          type: string
+          example: 7ntvbsyq31jnzoqoa8850b9b8
+        name:
+          type: string
+          example: Championship
+        ocId:
+          type: string
+          example: '70'
+        opId:
+          type: string
+          example: '10'
+        type:
+          type: string
+          example: men
+        country:
+          type: string
+          example: England
+        countryId:
+          type: string
+          example: 1fk5l4hkqk12i7zske6mcqju6
+        knownName:
+          type: string
+          example: English Football League - Championship
+        isFriendly:
+          enum:
+          - 'yes'
+          - 'no'
+          type: string
+        countryCode:
+          type: string
+          example: ENG
+        sponsorName:
+          type: string
+          example: Sky Bet Championship
+        displayOrder:
+          type: integer
+          example: 20
+        competitionCode:
+          type: string
+          example: CHA
+        competitionType:
+          type: string
+          example: club
+        competitionFormat:
+          type: string
+          example: Domestic league
+        tournamentCalendar:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - name
+            properties:
+              id:
+                type: string
+                example: al48ooi8acoibema226051250
+                description: Tournament calendar ID. Pass as `tmcl` to getTournamentSchedule.
+              name:
+                type: string
+                example: 2026/2027
+              ocId:
+                type: string
+                example: '28485'
+              active:
+                enum:
+                - 'yes'
+                - 'no'
+                type: string
+              endDate:
+                type: string
+                example: 2027-05-29Z
+              startDate:
+                type: string
+                example: 2026-08-14Z
+                description: Date with trailing `Z`, e.g. `2026-08-14Z`.
+              lastUpdated:
+                type: string
+                format: date-time
+              includesVenues:
+                enum:
+                - 'yes'
+                - 'no'
+                type: string
+              includesStandings:
+                enum:
+                - 'yes'
+                - 'no'
+                type: string
+    CommentaryMatchInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 6xoieijss6lahcen7v531mp78
+        date:
+          type: string
+          example: 2026-10-18Z
+        time:
+          type: string
+          example: 14:00:00Z
+        week:
+          type: string
+        venue:
+          type: object
+          properties:
+            id:
+              type: string
+            longName:
+              type: string
+            shortName:
+              type: string
+          additionalProperties: true
+        localDate:
+          type: string
+          format: date
+        localTime:
+          type: string
+        contestant:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              code:
+                type: string
+              name:
+                type: string
+              position:
+                enum:
+                - home
+                - away
+                type: string
+              shortName:
+                type: string
+              officialName:
+                type: string
+            additionalProperties: true
+        competition:
+          type: object
+          properties:
+            id:
+              type: string
+              example: dc4k1xh2984zbypbnunk7ncic
+            name:
+              type: string
+              example: FIFA Club World Cup
+            knownName:
+              type: string
+            lastUpdated:
+              type: string
+              format: date-time
+            competitionCode:
+              type: string
+              example: FCW
+            competitionFormat:
+              type: string
+              example: International cup
+        description:
+          type: string
+          example: Team A vs Team B
+        lastUpdated:
+          type: string
+          format: date-time
+        coverageLevel:
+          type: string
+        tournamentCalendar:
+          type: object
+          properties:
+            id:
+              type: string
+              example: 7n3ltxz65zjcd8z9eyr5i2wb8
+            name:
+              type: string
+              example: 2025 USA
+            endDate:
+              type: string
+              example: 2025-07-13Z
+            startDate:
+              type: string
+              example: 2025-06-15Z
+            lastUpdated:
+              type: string
+              format: date-time
+      additionalProperties: true
+    ScheduleCompetition:
+      type: object
+      properties:
+        id:
+          type: string
+          example: dc4k1xh2984zbypbnunk7ncic
+        name:
+          type: string
+          example: FIFA Club World Cup
+        knownName:
+          type: string
+        lastUpdated:
+          type: string
+          format: date-time
+        competitionCode:
+          type: string
+          example: FCW
+        competitionFormat:
+          type: string
+          example: International cup
+    ScheduleTournamentCalendar:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 7n3ltxz65zjcd8z9eyr5i2wb8
+        name:
+          type: string
+          example: 2025 USA
+        endDate:
+          type: string
+          example: 2025-07-13Z
+        startDate:
+          type: string
+          example: 2025-06-15Z
+        lastUpdated:
+          type: string
+          format: date-time
+    TournamentCalendarResponse:
+      type: object
+      properties:
+        competition:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - name
+            - tournamentCalendar
+            properties:
+              id:
+                type: string
+                example: 7ntvbsyq31jnzoqoa8850b9b8
+              name:
+                type: string
+                example: Championship
+              ocId:
+                type: string
+                example: '70'
+              opId:
+                type: string
+                example: '10'
+              type:
+                type: string
+                example: men
+              country:
+                type: string
+                example: England
+              countryId:
+                type: string
+                example: 1fk5l4hkqk12i7zske6mcqju6
+              knownName:
+                type: string
+                example: English Football League - Championship
+              isFriendly:
+                enum:
+                - 'yes'
+                - 'no'
+                type: string
+              countryCode:
+                type: string
+                example: ENG
+              sponsorName:
+                type: string
+                example: Sky Bet Championship
+              displayOrder:
+                type: integer
+                example: 20
+              competitionCode:
+                type: string
+                example: CHA
+              competitionType:
+                type: string
+                example: club
+              competitionFormat:
+                type: string
+                example: Domestic league
+              tournamentCalendar:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - name
+                  properties:
+                    id:
+                      type: string
+                      example: al48ooi8acoibema226051250
+                      description: Tournament calendar ID. Pass as `tmcl` to getTournamentSchedule.
+                    name:
+                      type: string
+                      example: 2026/2027
+                    ocId:
+                      type: string
+                      example: '28485'
+                    active:
+                      enum:
+                      - 'yes'
+                      - 'no'
+                      type: string
+                    endDate:
+                      type: string
+                      example: 2027-05-29Z
+                    startDate:
+                      type: string
+                      example: 2026-08-14Z
+                      description: Date with trailing `Z`, e.g. `2026-08-14Z`.
+                    lastUpdated:
+                      type: string
+                      format: date-time
+                    includesVenues:
+                      enum:
+                      - 'yes'
+                      - 'no'
+                      type: string
+                    includesStandings:
+                      enum:
+                      - 'yes'
+                      - 'no'
+                      type: string
+        lastUpdated:
+          type: string
+          format: date-time
+          example: '2026-10-14T07:45:59Z'
+    TournamentScheduleResponse:
+      type: object
+      properties:
+        matchDate:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                example: 2025-06-15Z
+              match:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - homeContestantId
+                  - awayContestantId
+                  properties:
+                    id:
+                      type: string
+                      example: 76q84h330pvustcjt9f9k8ro4
+                    var:
+                      type: string
+                      example: '1'
+                      description: VAR in use ('1' = yes)
+                    date:
+                      type: string
+                      example: 2025-06-15Z
+                      description: UTC date
+                    time:
+                      type: string
+                      example: 00:00:00Z
+                      description: UTC time
+                    localDate:
+                      type: string
+                      format: date
+                      example: '2025-06-14'
+                    localTime:
+                      type: string
+                      example: '20:00:00'
+                    optaBetting:
+                      type: string
+                      example: '1'
+                    periodLength:
+                      type: integer
+                      example: 45
+                      description: Minutes per period
+                    coverageLevel:
+                      type: string
+                      example: '13'
+                    overtimeLength:
+                      type: integer
+                      example: 15
+                      description: Minutes per extra-time period
+                    numberOfPeriods:
+                      type: integer
+                      example: 2
+                    awayContestantId:
+                      type: string
+                      example: 7a7uyvix8axi28h7d3bwl4tbe
+                    homeContestantId:
+                      type: string
+                      example: 1q2hx9pw8c7x88utqunk4e6xl
+                    nextMatchWinnerId:
+                      type: string
+                      description: ID of the match the winner advances to (knockout
+                        rounds).
+                    awayContestantCode:
+                      type: string
+                      example: MIA
+                    awayContestantName:
+                      type: string
+                      example: Inter Miami
+                    homeContestantCode:
+                      type: string
+                      example: AHL
+                    homeContestantName:
+                      type: string
+                      example: Al Ahly
+                    awayContestantNickname:
+                      type: string
+                    homeContestantNickname:
+                      type: string
+                    awayContestantOptaSymId:
+                      type: string
+                    awayContestantShortName:
+                      type: string
+                      example: Inter Miami
+                    homeContestantOptaSymId:
+                      type: string
+                    homeContestantShortName:
+                      type: string
+                      example: Ahly
+                    awayContestantSponsorName:
+                      type: string
+                    homeContestantSponsorName:
+                      type: string
+                    awayContestantOfficialName:
+                      type: string
+                      example: Inter Miami CF
+                    homeContestantOfficialName:
+                      type: string
+                      example: Al Ahly SC
+                    awayContestantOptaShortName:
+                      type: string
+                    awayContestantStatutoryName:
+                      type: string
+                    homeContestantOptaShortName:
+                      type: string
+                    homeContestantStatutoryName:
+                      type: string
+                    awayContestantOptaOfficialName:
+                      type: string
+                    homeContestantOptaOfficialName:
+                      type: string
+              numberOfGames:
+                type: string
+                example: '4'
+                description: Count of matches on this date (returned as a string).
+        competition:
+          type: object
+          properties:
+            id:
+              type: string
+              example: dc4k1xh2984zbypbnunk7ncic
+            name:
+              type: string
+              example: FIFA Club World Cup
+            knownName:
+              type: string
+            lastUpdated:
+              type: string
+              format: date-time
+            competitionCode:
+              type: string
+              example: FCW
+            competitionFormat:
+              type: string
+              example: International cup
+        tournamentCalendar:
+          type: object
+          properties:
+            id:
+              type: string
+              example: 7n3ltxz65zjcd8z9eyr5i2wb8
+            name:
+              type: string
+              example: 2025 USA
+            endDate:
+              type: string
+              example: 2025-07-13Z
+            startDate:
+              type: string
+              example: 2025-06-15Z
+            lastUpdated:
+              type: string
+              format: date-time
+  responses:
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token:
+                type: string
+                example: 9c59aa745509421dbc118bddfdde874e
+                description: Request reference to quote to Opta support.
+              errorCode:
+                type: string
+                example: '10310'
+                description: Opta error code, e.g. `10310` for an expired or invalid
+                  token.
+      description: Outlet is not authorized for the requested resource.
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token:
+                type: string
+                example: 9c59aa745509421dbc118bddfdde874e
+                description: Request reference to quote to Opta support.
+              errorCode:
+                type: string
+                example: '10310'
+                description: Opta error code, e.g. `10310` for an expired or invalid
+                  token.
+      description: Missing, invalid or expired bearer token (e.g. errorCode 10310).
+  parameters:
+    rt:
+      in: query
+      name: _rt
+      schema:
+        type: string
+        default: b
+      required: false
+      description: Request type. `b` = browser/standard request.
+    fmt:
+      in: query
+      name: _fmt
+      schema:
+        enum:
+        - json
+        - xml
+        type: string
+        default: json
+      required: false
+      description: Response format.
+    outletAuthKey:
+      in: path
+      name: outletAuthKey
+      schema:
+        type: string
+      example: 1oj9sud1pnxin1eu5rbavs2dku
+      required: true
+      description: Outlet authentication key assigned to your account.
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: OAuth access token issued by Perform/Opta for your outlet.

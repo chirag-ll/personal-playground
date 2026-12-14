@@ -1,0 +1,335 @@
+'use client';
+/// <reference types="../../../global" />
+
+/**
+ * Skandha demo: one-to-many watch party.
+ * Live/sample video + editorially published widgets (program timeline) + live chat.
+ *
+ * Built to be embedded in an iframe:
+ *
+ *   <iframe src="https://<host>/skandha/demo" width="100%" height="720"
+ *           allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+ *
+ * Chat transport: the SDK uses PubNub only if the LiveLike app has a PubNub subscribe key.
+ * Without one it short-polls the chat-events API automatically (interval = app's
+ * api_polling_interval).
+ *
+ * Widgets: <livelike-widgets> only receives newly published widgets over PubNub (no polling
+ * fallback in the SDK), so without PubNub it would load once and never update. WidgetFeed
+ * below polls the program's published-widgets API instead and renders each widget with the
+ * @livelike/widget-elements components (<text-poll widgetid="...">, etc.).
+ */
+
+import { createElement, useEffect, useRef, useState } from 'react';
+
+// Skandha Dev app / "Demo - Classroom" program and its default chat room.
+const CONFIG = {
+  clientId: 'q69h8twlp2JYpvv9j58Bx2VA7AYo5HDTzXQIStaH',
+  programId: '95f11996-ae3d-49a6-a732-9da2b36807f2',
+  roomId: '2e9e7818-e5a3-40fb-89fd-567ba83d5527',
+  // Placeholder until the client shares their sample / live stream.
+  video: 'https://samplelib.com/mp4/sample-5s.mp4',
+  title: 'Live Watch Party',
+};
+
+// How often to check for newly published widgets.
+const WIDGET_POLL_MS = 5000;
+const API_BASE = 'https://cf-blast.livelikecdn.com/api/v1';
+
+// Widget kinds @livelike/widget-elements provides, rendered as <{kind} widgetid="...">.
+// Prediction follow-ups have no element of their own: the original prediction element
+// shows the Correct!/Incorrect! result once its follow-up is published.
+const RENDERABLE_KINDS = new Set([
+  'text-poll', 'image-poll', 'text-quiz', 'image-quiz', 'text-prediction', 'image-prediction',
+  'emoji-slider', 'text-ask', 'cheer-meter',
+]);
+
+type PublishedWidget = { id: string; kind: string };
+
+const HLS_CDN = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+
+type Tab = 'chat' | 'widgets';
+
+function youTubeId(url: string): string | null {
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Failed to load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+function VideoPlayer({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const ytId = youTubeId(src);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || ytId) return;
+
+    let hls: any;
+    const isHls = /\.m3u8(\?|$)/i.test(src);
+
+    if (!isHls || video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src; // mp4, or HLS on Safari / iOS
+      return;
+    }
+
+    loadScript(HLS_CDN)
+      .then(() => {
+        const Hls = (window as any).Hls;
+        if (!Hls?.isSupported()) return;
+        hls = new Hls({ lowLatencyMode: true });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+      })
+      .catch((e) => console.error(e));
+
+    return () => hls?.destroy();
+  }, [src, ytId]);
+
+  if (ytId) {
+    return (
+      <iframe
+        style={styles.media}
+        src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&playsinline=1`}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+      />
+    );
+  }
+
+  return <video ref={ref} style={styles.media} controls autoPlay muted playsInline />;
+}
+
+/**
+ * Polls the program's published widgets (newest first) and renders each one.
+ * Existing widgets keep their React key, so they stay mounted and keep the viewer's answers.
+ */
+function WidgetFeed({ onNew }: { onNew: (count: number) => void }) {
+  const [widgets, setWidgets] = useState<PublishedWidget[] | null>(null);
+  const seen = useRef<Set<string> | null>(null);
+  const onNewRef = useRef(onNew);
+  onNewRef.current = onNew;
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const poll = async (timelineUrl: string) => {
+      try {
+        // The CDN caches this list for 30s; the cache-buster keeps updates within one poll.
+        const sep = timelineUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${timelineUrl}${sep}_=${Date.now()}`);
+        const data = await res.json();
+        const list: PublishedWidget[] = (data.results || [])
+          .filter((w: any) => RENDERABLE_KINDS.has(w.kind))
+          .map((w: any) => ({ id: w.id, kind: w.kind }));
+
+        if (cancelled) return;
+        if (seen.current) {
+          const fresh = list.filter((w) => !seen.current!.has(w.id)).length;
+          if (fresh) onNewRef.current(fresh);
+        }
+        seen.current = new Set(list.map((w) => w.id));
+        setWidgets(list);
+      } catch (e) {
+        console.error('Widget poll failed', e);
+      }
+      if (!cancelled) timer = setTimeout(() => poll(timelineUrl), WIDGET_POLL_MS);
+    };
+
+    fetch(`${API_BASE}/programs/${CONFIG.programId}/`)
+      .then((r) => r.json())
+      .then((program) => {
+        if (!cancelled) poll(program.timeline_url);
+      })
+      .catch((e) => console.error('Program lookup failed', e));
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  if (!widgets) return <Notice>Loading…</Notice>;
+  if (!widgets.length) return <Notice>No polls or quizzes yet. They'll appear here when published.</Notice>;
+
+  return (
+    <div className="sk-widgets">
+      {widgets.map((w) => (
+        <div key={w.id} className="sk-widget">
+          {createElement(w.kind, { widgetid: w.id })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function SkandhaDemoPage() {
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('chat');
+  const [unseen, setUnseen] = useState(0);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        // widget-elements wraps the engagement SDK's init (once only) and registers
+        // <text-poll>, <image-quiz>, etc. Chat uses the same SDK instance.
+        const WidgetElements = await import('@livelike/widget-elements');
+        await WidgetElements.LiveLikeInit({ clientId: CONFIG.clientId });
+        const { default: LiveLike } = await import('@livelike/engagementsdk');
+        // Room visibility is "members": join so this viewer can post. "Already exists" is fine.
+        // A brand-new profile can get a transient 403 "application profile mismatch", so retry once.
+        const join = () => LiveLike.joinChatRoom({ roomId: CONFIG.roomId });
+        await join().catch(() => new Promise((r) => setTimeout(r, 1500)).then(join)).catch(() => {});
+        if (!cancelled) setReady(true);
+      } catch (e) {
+        console.error('LiveLike init failed', e);
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const panelBody = (which: Tab) => {
+    if (error) return <Notice>Failed to load LiveLike: {error}</Notice>;
+    if (!ready) return <Notice>Connecting…</Notice>;
+    return which === 'chat'
+      ? createElement('livelike-chat', { roomid: CONFIG.roomId, class: 'sk-chat' })
+      : <WidgetFeed onNew={(n) => tabRef.current !== 'widgets' && setUnseen((u) => u + n)} />;
+  };
+
+  return (
+    <div className="sk-root">
+      <section className="sk-stage">
+        <div style={styles.videoWrap}>
+          <VideoPlayer src={CONFIG.video} />
+          <span style={styles.livePill}>● LIVE</span>
+        </div>
+        <h1 style={styles.title}>{CONFIG.title}</h1>
+      </section>
+
+      <aside className="sk-panel">
+        <nav style={styles.tabs}>
+          {(['chat', 'widgets'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => {
+                setTab(t);
+                if (t === 'widgets') setUnseen(0);
+              }}
+              style={{ ...styles.tab, ...(tab === t ? styles.tabActive : null) }}
+            >
+              {t === 'chat' ? 'Live Chat' : 'Polls & Quizzes'}
+              {t === 'widgets' && unseen > 0 && <span style={styles.badge}>{unseen}</span>}
+            </button>
+          ))}
+        </nav>
+        {/* Keep both mounted so chat history and widget state survive tab switches. */}
+        <div className="sk-pane" hidden={tab !== 'chat'}>{panelBody('chat')}</div>
+        <div className="sk-pane" hidden={tab !== 'widgets'}>{panelBody('widgets')}</div>
+      </aside>
+
+      <style>{`
+        html, body { margin: 0; background: #0b0d12; }
+        .sk-root {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 380px;
+          gap: 16px;
+          height: 100vh;
+          padding: 16px;
+          box-sizing: border-box;
+          background: #0b0d12;
+          color: #f3f4f6;
+          font-family: Inter, system-ui, Arial, sans-serif;
+        }
+        .sk-stage { min-width: 0; display: flex; flex-direction: column; }
+        .sk-panel {
+          display: flex; flex-direction: column; min-height: 0;
+          background: #151922; border: 1px solid #262c38; border-radius: 14px; overflow: hidden;
+        }
+        .sk-pane { flex: 1; min-height: 0; overflow: auto; }
+        .sk-pane[hidden] { display: none; }
+        .sk-chat, .sk-widgets { display: block; height: 100%; }
+        .sk-widgets { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+        .sk-widget > * { display: block; width: 100%; }
+
+        /* Narrow iframes / mobile: video on top, panel below. */
+        @media (max-width: 860px) {
+          .sk-root { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: 0; gap: 0; }
+          .sk-stage h1 { display: none; }
+          .sk-panel { border-radius: 0; border: 0; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return <p style={styles.notice}>{children}</p>;
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  videoWrap: {
+    position: 'relative',
+    width: '100%',
+    aspectRatio: '16 / 9',
+    maxHeight: 'calc(100vh - 90px)',
+    background: '#000',
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  media: { width: '100%', height: '100%', border: 0, display: 'block', background: '#000' },
+  livePill: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    padding: '4px 10px',
+    borderRadius: 999,
+    background: '#e11d48',
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 800,
+    letterSpacing: 1,
+    pointerEvents: 'none',
+  },
+  title: { margin: '14px 2px 0', fontSize: 20, fontWeight: 700 },
+  tabs: { display: 'flex', borderBottom: '1px solid #262c38' },
+  tab: {
+    flex: 1,
+    padding: '12px 8px',
+    background: 'transparent',
+    border: 0,
+    borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent',
+    color: '#9ca3af',
+    fontWeight: 700,
+    fontSize: 14,
+    cursor: 'pointer',
+  },
+  badge: {
+    marginLeft: 6,
+    padding: '1px 7px',
+    borderRadius: 999,
+    background: '#e11d48',
+    color: '#fff',
+    fontSize: 11,
+  },
+  tabActive: { color: '#fff', borderBottomColor: '#6366f1' },
+  notice: { margin: 0, padding: 16, color: '#9ca3af', fontSize: 14 },
+};

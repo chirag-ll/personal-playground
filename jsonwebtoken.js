@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 
-const CLIENT_ID = '6372l9tCxvqemEwOcFO6VRzqrKexiQBZGS97M6l2';
-const CLIENT_SECRET = '1nFhUM551tNGJJcdJzN0W0Ok2ExAKcazkKBylRh7C5rgTBmL3MNOGJS90np2PCog4c4i6GyvbfjpWM0jt8qNOHNSZwZeKgmSPvFMFC7owknh1plYtLsqnUTQdtahyzmY';
+const CLIENT_ID = '74tPK1ZegDgUOpNzpalgVXPjRUEi5xje52e3a4Zb';
+const CLIENT_SECRET = 'MaJ55O70YmX7ikgSPFCKiN4EH5PG8NdnmcovCLRRSDSl4xAyOMcd0IebpMshiwf5xtM2g39JdvyPvSqrGHhoF6cuBPWOQRH7ZmAYAhu9PtKSrRUF0JzgC4RvgKi2sX2Z';
 
 const issuedAt = Math.floor(Date.now() / 1000);
 
