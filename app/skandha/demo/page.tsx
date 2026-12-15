@@ -27,7 +27,7 @@ const CONFIG = {
   clientId: 'q69h8twlp2JYpvv9j58Bx2VA7AYo5HDTzXQIStaH',
   programId: '95f11996-ae3d-49a6-a732-9da2b36807f2',
   roomId: '2e9e7818-e5a3-40fb-89fd-567ba83d5527',
-  // Placeholder until the client shares their sample / live stream.
+  // Fallback only: the player uses the program's stream_url when it is set.
   video: 'https://samplelib.com/mp4/sample-5s.mp4',
   title: 'Live Watch Party',
 };
@@ -46,6 +46,19 @@ const RENDERABLE_KINDS = new Set([
 
 type PublishedWidget = { id: string; kind: string };
 
+type Program = { stream_url?: string | null; timeline_url: string };
+
+// One program lookup shared by the video player (stream_url) and the widget feed (timeline_url).
+let programPromise: Promise<Program> | null = null;
+function getProgram(): Promise<Program> {
+  programPromise ??= fetch(`${API_BASE}/programs/${CONFIG.programId}/`).then((r) => {
+    if (!r.ok) throw new Error(`Program lookup failed: ${r.status}`);
+    return r.json();
+  });
+  programPromise.catch(() => (programPromise = null)); // allow a retry after a failure
+  return programPromise;
+}
+
 const HLS_CDN = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
 
 type Tab = 'chat' | 'widgets';
@@ -53,6 +66,26 @@ type Tab = 'chat' | 'widgets';
 function youTubeId(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
   return m ? m[1] : null;
+}
+
+// Profanity filter: chat messages (chatroom-messages API and live events) may carry a
+// filtered_message alongside message. The SDK renders `isFiltered ? filtered_message : message`,
+// but only sets isFiltered for other users' messages tagged content_filter "profanity".
+// Patch the message-item elements so filtered_message is shown whenever it is present.
+function showFilteredMessageText() {
+  for (const tag of ['livelike-message-item', 'livelike-livechat-message-item']) {
+    const proto = customElements.get(tag)?.prototype as
+      | { update: (changed: unknown) => void; __skFiltered?: boolean }
+      | undefined;
+    if (!proto || proto.__skFiltered) continue;
+    const update = proto.update;
+    proto.update = function (this: { message?: { filtered_message?: string | null; isFiltered?: boolean } }, changed) {
+      const m = this.message;
+      if (m?.filtered_message) m.isFiltered = true;
+      return update.call(this, changed);
+    };
+    proto.__skFiltered = true;
+  }
 }
 
 function loadScript(src: string): Promise<void> {
@@ -146,8 +179,7 @@ function WidgetFeed({ onNew }: { onNew: (count: number) => void }) {
       if (!cancelled) timer = setTimeout(() => poll(timelineUrl), WIDGET_POLL_MS);
     };
 
-    fetch(`${API_BASE}/programs/${CONFIG.programId}/`)
-      .then((r) => r.json())
+    getProgram()
       .then((program) => {
         if (!cancelled) poll(program.timeline_url);
       })
@@ -178,8 +210,22 @@ export default function SkandhaDemoPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('chat');
   const [unseen, setUnseen] = useState(0);
+  const [videoSrc, setVideoSrc] = useState<string | null>(null);
   const tabRef = useRef(tab);
   tabRef.current = tab;
+
+  useEffect(() => {
+    let cancelled = false;
+    getProgram()
+      .then((p) => !cancelled && setVideoSrc(p.stream_url || CONFIG.video))
+      .catch((e) => {
+        console.error(e);
+        if (!cancelled) setVideoSrc(CONFIG.video);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -191,6 +237,7 @@ export default function SkandhaDemoPage() {
         const WidgetElements = await import('@livelike/widget-elements');
         await WidgetElements.LiveLikeInit({ clientId: CONFIG.clientId });
         const { default: LiveLike } = await import('@livelike/engagementsdk');
+        showFilteredMessageText();
         // Room visibility is "members": join so this viewer can post. "Already exists" is fine.
         // A brand-new profile can get a transient 403 "application profile mismatch", so retry once.
         const join = () => LiveLike.joinChatRoom({ roomId: CONFIG.roomId });
@@ -211,7 +258,9 @@ export default function SkandhaDemoPage() {
     if (error) return <Notice>Failed to load LiveLike: {error}</Notice>;
     if (!ready) return <Notice>Connecting…</Notice>;
     return which === 'chat'
-      ? createElement('livelike-chat', { roomid: CONFIG.roomId, class: 'sk-chat' })
+      ? // showfilteredmessages: keep profanity-flagged messages instead of dropping them,
+        // so they render with their filtered_message text (see showFilteredMessageText).
+        createElement('livelike-chat', { roomid: CONFIG.roomId, class: 'sk-chat', showfilteredmessages: '' })
       : <WidgetFeed onNew={(n) => tabRef.current !== 'widgets' && setUnseen((u) => u + n)} />;
   };
 
@@ -219,7 +268,7 @@ export default function SkandhaDemoPage() {
     <div className="sk-root">
       <section className="sk-stage">
         <div style={styles.videoWrap}>
-          <VideoPlayer src={CONFIG.video} />
+          {videoSrc && <VideoPlayer src={videoSrc} />}
           <span style={styles.livePill}>● LIVE</span>
         </div>
         <h1 style={styles.title}>{CONFIG.title}</h1>
