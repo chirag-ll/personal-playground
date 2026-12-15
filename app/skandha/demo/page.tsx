@@ -260,7 +260,17 @@ export default function SkandhaDemoPage() {
     return which === 'chat'
       ? // showfilteredmessages: keep profanity-flagged messages instead of dropping them,
         // so they render with their filtered_message text (see showFilteredMessageText).
-        createElement('livelike-chat', { roomid: CONFIG.roomId, class: 'sk-chat', showfilteredmessages: '' })
+        // messagemenus: "⋯" button on each message (Quote / Report / Block, or Delete on your own).
+        // messagequotes: adds "Quote message" to that menu. timestamps: time under each message.
+        createElement('livelike-chat', {
+          roomid: CONFIG.roomId,
+          class: 'sk-chat',
+          // Must be `true`, not '': React 19 assigns these as element properties, and '' is falsy.
+          showfilteredmessages: true,
+          messagemenus: true,
+          messagequotes: true,
+          timestamps: true,
+        })
       : <WidgetFeed onNew={(n) => tabRef.current !== 'widgets' && setUnseen((u) => u + n)} />;
   };
 
@@ -316,6 +326,10 @@ export default function SkandhaDemoPage() {
         .sk-pane { flex: 1; min-height: 0; overflow: auto; }
         .sk-pane[hidden] { display: none; }
         .sk-chat, .sk-widgets { display: block; height: 100%; }
+        /* SDK hides the per-message "⋯" menu button until hover; keep it visible (touch has no hover). */
+        .sk-chat .more-icon, .sk-chat .more-icon:focus { opacity: 1 !important; }
+        /* Composer textarea inherits the page's light text color; make typed text readable. */
+        .sk-chat .livelike-chat-input, .sk-chat .livelike-livechat-input { color: #000; }
         .sk-widgets { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
         .sk-widget > * { display: block; width: 100%; }
 
