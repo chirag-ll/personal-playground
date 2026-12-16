@@ -110,6 +110,138 @@ function showFilteredMessageText() {
   }
 }
 
+// ---- Flairs -------------------------------------------------------------------------------
+// Flairs are assigned per profile (LiveLike Flairs API). One public request can look up many
+// senders by repeating profile_id. An assignment with no scope applies app-wide; a scoped one
+// is used only when it targets this chat room.
+
+type Flair = { id: string; name: string; image?: string | null; text_color: string; background_color: string };
+type FlairAssignment = {
+  is_active: boolean;
+  flair: Flair & { is_active: boolean };
+  profile: { id: string };
+  scope: { resource_id?: string | null; resource_uuid?: string | null } | null;
+};
+
+const FLAIR_BATCH = 40;
+const flairCache = new Map<string, Flair[]>(); // profile id -> flairs ([] = none)
+const flairInflight = new Map<string, Promise<void>>();
+
+function flairInScope(scope: FlairAssignment['scope']): boolean {
+  const target = scope?.resource_uuid ?? scope?.resource_id;
+  return !target || target === CONFIG.roomId;
+}
+
+async function fetchFlairBatch(ids: string[]): Promise<void> {
+  const qs = new URLSearchParams({ client_id: CONFIG.clientId, page_size: '100' });
+  ids.forEach((id) => qs.append('profile_id', id));
+  const found = new Map<string, Flair[]>(ids.map((id) => [id, []]));
+  try {
+    let url: string | null = `${API_BASE}/flair-assignments/?${qs}`;
+    while (url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`Flair lookup failed: ${r.status}`);
+      const page: { results: FlairAssignment[]; next: string | null } = await r.json();
+      for (const a of page.results) {
+        if (a.is_active && a.flair?.is_active && flairInScope(a.scope)) found.get(a.profile.id)?.push(a.flair);
+      }
+      url = page.next;
+    }
+  } catch (e) {
+    console.error(e); // cache as "no flair" so a failing lookup isn't retried on every render
+  }
+  found.forEach((flairs, id) => flairCache.set(id, flairs));
+}
+
+/** Loads flairs for any of these profiles not already cached. */
+function loadFlairs(profileIds: (string | undefined)[]): Promise<void> {
+  const ids = [...new Set(profileIds.filter((id): id is string => !!id))];
+  const waits: Promise<void>[] = [];
+  const missing: string[] = [];
+  for (const id of ids) {
+    if (flairCache.has(id)) continue;
+    const pending = flairInflight.get(id);
+    if (pending) waits.push(pending);
+    else missing.push(id);
+  }
+  for (let i = 0; i < missing.length; i += FLAIR_BATCH) {
+    const batch = missing.slice(i, i + FLAIR_BATCH);
+    const req = fetchFlairBatch(batch).finally(() => batch.forEach((id) => flairInflight.delete(id)));
+    batch.forEach((id) => flairInflight.set(id, req));
+    waits.push(req);
+  }
+  return Promise.all(waits).then(() => undefined);
+}
+
+function FlairTags({ profileId }: { profileId?: string }) {
+  const flairs = (profileId && flairCache.get(profileId)) || [];
+  return (
+    <>
+      {flairs.map((f) => (
+        <span key={f.id} className="sk-flair" style={{ color: f.text_color, background: f.background_color }} title={f.name}>
+          {f.image && <img src={f.image} alt="" />}
+          {f.name}
+        </span>
+      ))}
+    </>
+  );
+}
+
+// Chat: the SDK renders message items itself, so add the sender's flair after each render.
+let flairQueue = new Set<string>();
+let flairQueueTimer: ReturnType<typeof setTimeout> | undefined;
+
+function renderChatFlair(item: Element & { message?: { sender_id?: string; isDeleted?: boolean } }) {
+  const senderId = item.message?.sender_id;
+  const nameEl = item.querySelector('.sender-name');
+  if (!senderId || !nameEl || nameEl.closest('livelike-message-item') !== item) return;
+  const flairs = flairCache.get(senderId);
+  if (flairs === undefined) {
+    // Batch senders that appear together (initial history load, bursts of messages).
+    flairQueue.add(senderId);
+    flairQueueTimer ??= setTimeout(() => {
+      const ids = [...flairQueue];
+      flairQueue = new Set();
+      flairQueueTimer = undefined;
+      loadFlairs(ids).then(() => document.querySelectorAll('livelike-message-item').forEach((el) => renderChatFlair(el)));
+    }, 150);
+    return;
+  }
+  nameEl.querySelector('.sk-flairs')?.remove();
+  if (!flairs.length || item.message?.isDeleted) return;
+  const holder = document.createElement('span');
+  holder.className = 'sk-flairs';
+  for (const f of flairs) {
+    const tag = document.createElement('span');
+    tag.className = 'sk-flair';
+    tag.title = f.name;
+    tag.style.color = f.text_color;
+    tag.style.background = f.background_color;
+    if (f.image) {
+      const img = document.createElement('img');
+      img.src = f.image;
+      img.alt = '';
+      tag.append(img);
+    }
+    tag.append(f.name);
+    holder.append(tag);
+  }
+  nameEl.append(holder);
+}
+
+function showChatFlairs() {
+  const proto = customElements.get('livelike-message-item')?.prototype as
+    | { updated?: (changed: unknown) => void; __skFlair?: boolean }
+    | undefined;
+  if (!proto || proto.__skFlair) return;
+  const updated = proto.updated;
+  proto.updated = function (this: Element, changed) {
+    updated?.call(this, changed);
+    renderChatFlair(this);
+  };
+  proto.__skFlair = true;
+}
+
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -260,6 +392,7 @@ export default function SkandhaDemoPage() {
         await WidgetElements.LiveLikeInit({ clientId: CONFIG.clientId });
         const { default: LiveLike } = await import('@livelike/engagementsdk');
         showFilteredMessageText();
+        showChatFlairs();
         // Room visibility is "members": join so this viewer can post. "Already exists" is fine.
         // A brand-new profile can get a transient 403 "application profile mismatch", so retry once.
         const join = () => LiveLike.joinChatRoom({ roomId: CONFIG.roomId });
@@ -370,6 +503,12 @@ export default function SkandhaDemoPage() {
         .sk-lb-rank { font-weight: 800; color: #c7d2fe; }
         .sk-lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .sk-lb-name small { color: #a5b4fc; }
+        .sk-flair {
+          display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+          margin-left: 6px; padding: 1px 7px 1px 4px; border-radius: 999px;
+          font-size: 11px; font-weight: 700; line-height: 16px; white-space: nowrap;
+        }
+        .sk-flair img { width: 14px; height: 14px; object-fit: contain; }
         .sk-lb-score { font-weight: 700; font-variant-numeric: tabular-nums; }
 
         /* Narrow iframes / mobile: video on top, panel below. */
@@ -388,6 +527,7 @@ function LeaderboardPanel({ active }: { active: boolean }) {
   const [me, setMe] = useState<LeaderboardEntry | null>(null);
   const [myNickname, setMyNickname] = useState<string>('');
   const [top, setTop] = useState<LeaderboardEntry[] | null>(null);
+  const [myId, setMyId] = useState<string | undefined>();
   const [status, setStatus] = useState<'loading' | 'none' | 'error' | 'ok'>('loading');
 
   useEffect(() => {
@@ -406,6 +546,7 @@ function LeaderboardPanel({ active }: { active: boolean }) {
         }
 
         const profile = (LiveLike as any).userProfile ?? {};
+        setMyId(profile.id);
         const leaderboard = await LiveLike.getLeaderboard({ leaderboardId });
         const [entries, mine] = await Promise.all([
           fetch(`${leaderboard.entries_url}?page_size=${LEADERBOARD_TOP_N}`).then((r) => {
@@ -417,11 +558,13 @@ function LeaderboardPanel({ active }: { active: boolean }) {
             ? LiveLike.getLeaderboardProfileRank({ leaderboardId, profileId: profile.id }).catch(() => null)
             : null,
         ]);
+        const results: LeaderboardEntry[] = (entries.results ?? []).slice(0, LEADERBOARD_TOP_N);
+        await loadFlairs([profile.id, ...results.map((e) => e.profile_id)]);
         if (cancelled) return;
         setName(leaderboard.name ?? '');
         setMyNickname(profile.nickname ?? 'You');
         setMe(mine as LeaderboardEntry | null);
-        setTop((entries.results ?? []).slice(0, LEADERBOARD_TOP_N));
+        setTop(results);
         setStatus('ok');
       } catch (e) {
         console.error('Leaderboard load failed', e);
@@ -448,7 +591,7 @@ function LeaderboardPanel({ active }: { active: boolean }) {
       <div className="sk-lb-me">
         <span className="sk-lb-rank">{me ? `#${me.rank}` : '–'}</span>
         <span className="sk-lb-name">
-          {myNickname} <small>(you)</small>
+          {myNickname} <small>(you)</small> <FlairTags profileId={myId} />
         </span>
         <span className="sk-lb-score">{me ? me.score : 0} pts</span>
       </div>
@@ -459,7 +602,9 @@ function LeaderboardPanel({ active }: { active: boolean }) {
           {top.map((e) => (
             <li key={e.profile_id} className={e.profile_id === me?.profile_id ? 'is-me' : undefined}>
               <span className="sk-lb-rank">#{e.rank}</span>
-              <span className="sk-lb-name">{e.profile_nickname}</span>
+              <span className="sk-lb-name">
+                {e.profile_nickname} <FlairTags profileId={e.profile_id} />
+              </span>
               <span className="sk-lb-score">{e.score} pts</span>
             </li>
           ))}
