@@ -30,7 +30,12 @@ const CONFIG = {
   // Fallback only: the player uses the program's stream_url when it is set.
   video: 'https://samplelib.com/mp4/sample-5s.mp4',
   title: 'Live Watch Party',
+  // Leaderboard tab uses the first leaderboard linked to the program; set this to force one.
+  leaderboardId: '',
 };
+
+const LEADERBOARD_POLL_MS = 15000;
+const LEADERBOARD_TOP_N = 10;
 
 // How often to check for newly published widgets.
 const WIDGET_POLL_MS = 5000;
@@ -46,7 +51,18 @@ const RENDERABLE_KINDS = new Set([
 
 type PublishedWidget = { id: string; kind: string };
 
-type Program = { stream_url?: string | null; timeline_url: string };
+type Program = {
+  stream_url?: string | null;
+  timeline_url: string;
+  leaderboards?: { id: string; name?: string }[];
+};
+
+type LeaderboardEntry = {
+  profile_id: string;
+  profile_nickname: string;
+  rank: number;
+  score: number;
+};
 
 // One program lookup shared by the video player (stream_url) and the widget feed (timeline_url).
 let programPromise: Promise<Program> | null = null;
@@ -61,7 +77,13 @@ function getProgram(): Promise<Program> {
 
 const HLS_CDN = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
 
-type Tab = 'chat' | 'widgets';
+type Tab = 'chat' | 'widgets' | 'leaderboard';
+
+const TAB_LABELS: Record<Tab, string> = {
+  chat: 'Live Chat',
+  widgets: 'Polls & Quizzes',
+  leaderboard: 'Leaderboard',
+};
 
 function youTubeId(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
@@ -257,6 +279,7 @@ export default function SkandhaDemoPage() {
   const panelBody = (which: Tab) => {
     if (error) return <Notice>Failed to load LiveLike: {error}</Notice>;
     if (!ready) return <Notice>Connecting…</Notice>;
+    if (which === 'leaderboard') return <LeaderboardPanel active={tab === 'leaderboard'} />;
     return which === 'chat'
       ? // showfilteredmessages: keep profanity-flagged messages instead of dropping them,
         // so they render with their filtered_message text (see showFilteredMessageText).
@@ -286,7 +309,7 @@ export default function SkandhaDemoPage() {
 
       <aside className="sk-panel">
         <nav style={styles.tabs}>
-          {(['chat', 'widgets'] as const).map((t) => (
+          {(['chat', 'widgets', 'leaderboard'] as const).map((t) => (
             <button
               key={t}
               onClick={() => {
@@ -295,7 +318,7 @@ export default function SkandhaDemoPage() {
               }}
               style={{ ...styles.tab, ...(tab === t ? styles.tabActive : null) }}
             >
-              {t === 'chat' ? 'Live Chat' : 'Polls & Quizzes'}
+              {TAB_LABELS[t]}
               {t === 'widgets' && unseen > 0 && <span style={styles.badge}>{unseen}</span>}
             </button>
           ))}
@@ -303,6 +326,7 @@ export default function SkandhaDemoPage() {
         {/* Keep both mounted so chat history and widget state survive tab switches. */}
         <div className="sk-pane" hidden={tab !== 'chat'}>{panelBody('chat')}</div>
         <div className="sk-pane" hidden={tab !== 'widgets'}>{panelBody('widgets')}</div>
+        <div className="sk-pane" hidden={tab !== 'leaderboard'}>{panelBody('leaderboard')}</div>
       </aside>
 
       <style>{`
@@ -333,6 +357,21 @@ export default function SkandhaDemoPage() {
         .sk-widgets { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
         .sk-widget > * { display: block; width: 100%; }
 
+        .sk-lb { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .sk-lb-title { margin: 0; font-size: 16px; }
+        .sk-lb-sub { margin: 6px 0 0; font-size: 13px; color: #9ca3af; text-transform: uppercase; letter-spacing: .5px; }
+        .sk-lb-me, .sk-lb-list li {
+          display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+          padding: 10px 12px; border-radius: 10px; background: #1c2130;
+        }
+        .sk-lb-me { background: #312e81; border: 1px solid #6366f1; }
+        .sk-lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+        .sk-lb-list li.is-me { outline: 1px solid #6366f1; }
+        .sk-lb-rank { font-weight: 800; color: #c7d2fe; }
+        .sk-lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sk-lb-name small { color: #a5b4fc; }
+        .sk-lb-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+
         /* Narrow iframes / mobile: video on top, panel below. */
         @media (max-width: 860px) {
           .sk-root { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: 0; gap: 0; }
@@ -340,6 +379,94 @@ export default function SkandhaDemoPage() {
           .sk-panel { border-radius: 0; border: 0; }
         }
       `}</style>
+    </div>
+  );
+}
+
+function LeaderboardPanel({ active }: { active: boolean }) {
+  const [name, setName] = useState<string>('');
+  const [me, setMe] = useState<LeaderboardEntry | null>(null);
+  const [myNickname, setMyNickname] = useState<string>('');
+  const [top, setTop] = useState<LeaderboardEntry[] | null>(null);
+  const [status, setStatus] = useState<'loading' | 'none' | 'error' | 'ok'>('loading');
+
+  useEffect(() => {
+    if (!active) return; // only fetch while the tab is visible
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const load = async () => {
+      try {
+        const { default: LiveLike } = await import('@livelike/engagementsdk');
+        const program = await getProgram();
+        const leaderboardId = CONFIG.leaderboardId || program.leaderboards?.[0]?.id;
+        if (!leaderboardId) {
+          if (!cancelled) setStatus('none');
+          return;
+        }
+
+        const profile = (LiveLike as any).userProfile ?? {};
+        const leaderboard = await LiveLike.getLeaderboard({ leaderboardId });
+        const [entries, mine] = await Promise.all([
+          fetch(`${leaderboard.entries_url}?page_size=${LEADERBOARD_TOP_N}`).then((r) => {
+            if (!r.ok) throw new Error(`Leaderboard entries failed: ${r.status}`);
+            return r.json();
+          }),
+          // 404 when the user has no points yet: show them as unranked.
+          profile.id
+            ? LiveLike.getLeaderboardProfileRank({ leaderboardId, profileId: profile.id }).catch(() => null)
+            : null,
+        ]);
+        if (cancelled) return;
+        setName(leaderboard.name ?? '');
+        setMyNickname(profile.nickname ?? 'You');
+        setMe(mine as LeaderboardEntry | null);
+        setTop((entries.results ?? []).slice(0, LEADERBOARD_TOP_N));
+        setStatus('ok');
+      } catch (e) {
+        console.error('Leaderboard load failed', e);
+        if (!cancelled) setStatus((s) => (s === 'ok' ? s : 'error')); // keep last good data
+      }
+      if (!cancelled) timer = setTimeout(load, LEADERBOARD_POLL_MS);
+    };
+    load();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [active]);
+
+  if (status === 'loading') return <Notice>Loading…</Notice>;
+  if (status === 'none') return <Notice>No leaderboard is linked to this program yet.</Notice>;
+  if (status === 'error') return <Notice>Couldn't load the leaderboard.</Notice>;
+
+  return (
+    <div className="sk-lb">
+      {name && <h2 className="sk-lb-title">{name}</h2>}
+
+      <div className="sk-lb-me">
+        <span className="sk-lb-rank">{me ? `#${me.rank}` : '–'}</span>
+        <span className="sk-lb-name">
+          {myNickname} <small>(you)</small>
+        </span>
+        <span className="sk-lb-score">{me ? me.score : 0} pts</span>
+      </div>
+
+      <h3 className="sk-lb-sub">Top {LEADERBOARD_TOP_N}</h3>
+      {top && top.length ? (
+        <ol className="sk-lb-list">
+          {top.map((e) => (
+            <li key={e.profile_id} className={e.profile_id === me?.profile_id ? 'is-me' : undefined}>
+              <span className="sk-lb-rank">#{e.rank}</span>
+              <span className="sk-lb-name">{e.profile_nickname}</span>
+              <span className="sk-lb-score">{e.score} pts</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <Notice>No scores yet. Answer polls and quizzes to get on the board.</Notice>
+      )}
     </div>
   );
 }
